@@ -67,22 +67,19 @@ The codebase is organized around a few main components:
 The project is functional, but several parts are still experimental or incomplete:
 
 * Incomplete UI: The current interface handles the essential gameplay interactions, but still needs visual refinement, better organization, and additional interface elements.
-* Missing Dedicated Reset Button: The reset functionality currently relies on a temporary hammer button dynamically injected into the document. It is a testing solution, not a proper reset control integrated into the main game interface.
 * Basic CPU Strategy: The opponent currently focuses on the player's most frequently selected move. It does not yet combine multiple prediction strategies or perform deeper behavioral analysis.
 * Unused Probability Analysis: Methods such as "verifyProbability" are available in the codebase but are not currently used by the main decision engine.
-* Limited Game Flow: The current round ends with the input buttons disabled until the game is reset. A more complete round-management system is still needed.
 * Code Organization: Although the application is divided into logical objects, the code can be further reorganized to improve readability, maintainability, and separation of responsibilities.
 
 ## 🚀 Future Improvements
 
 * Enhanced AI Decision Engine: Introduce more sophisticated prediction strategies, probability-based decisions, and behavioral analysis to make the CPU less predictable and more challenging.
 * Weighted Move History: Experiment with prioritizing recent player moves instead of treating the entire session history equally.
-* Dedicated Reset Button: Replace the temporary hammer test button with a proper reset control integrated into the game's UI.
 * Improved UI/UX: Redesign the interface with a more polished visual identity, smoother transitions, better feedback, and a more complete gameplay experience.
 * Custom CPU Animations: Replace the current icon-based reactions with custom SVG illustrations for different CPU states and personalities.
 * Mobile Responsiveness: Refine the layout and interaction behavior to provide a consistent experience across desktop and mobile devices.
 * Code Refactoring: Improve naming conventions, split responsibilities into smaller modules, remove unused utilities, and make the codebase easier to understand and extend.
-* Game Flow Improvements: Add a more complete round lifecycle, allowing players to start another round without relying on the current testing reset mechanism.
+* Game Flow Improvements: Add a more complete round lifecycle.
 * Persistent Statistics: Introduce a statistics system to track wins, losses, draws, and player behavior across sessions using browser storage.
 
 ---
