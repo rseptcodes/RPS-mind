@@ -10,6 +10,7 @@ const mainConfig = {
 
     eventBus.subscribe("move", ({ player, move }) => {
       ui.updateText(ui.aiMove, move);
+			ui.setButtonsDisabled(false);
       gameState.getMove({ player, move });
     }, "aiMoveSubs");
     
@@ -208,6 +209,7 @@ const ui = {
 	playerMove: document.getElementById("player-move-value"),
 	gameResult: document.getElementById("game-result-value"),
 
+	resetButton: document.getElementById("reset-button"),
 	moveButtons: document.getElementById("move-buttons"),
 
 	rockButton: document.getElementById("rock-button"),
@@ -217,6 +219,8 @@ const ui = {
     this.setListening(this.rockButton, "playerMove", "rock");
     this.setListening(this.scissorsButton, "playerMove", "scissors");
     this.setListening(this.paperButton, "playerMove", "paper");
+    this.setListening(this.resetButton, "reset");
+		
 		 this.updateText(this.playerMove, "thinking...");
     this.updateText(this.aiMove, "nothing yet");
     this.updateText(this.gameResult, "Welcome!");
@@ -231,6 +235,7 @@ const ui = {
     this.rockButton.disabled = isDisabled;
     this.scissorsButton.disabled = isDisabled;
     this.paperButton.disabled = isDisabled;
+		this.resetButton.disabled = isDisabled;
 },
 	updateText(element, value) {
     if (!element) return;
@@ -376,11 +381,6 @@ const helperFunctions = {
 
 mainConfig.init();
 ui.init();
-helperFunctions.createTestButton(() => {
-	eventBus.emit("reset");
-}, "try again");
-helperFunctions.showInfoText("The hammer button is to reset the game. I'll change this in the future, btw!");
-
 
 // cpu win     → 😏  fa-face-smile-wink
 // player win   → 😭  fa-face-sad-tear
