@@ -22,16 +22,19 @@ const mainConfig = {
     eventBus.subscribe("playerWon", () => {
       ui.aiReactions.setReaction("playerWon");
       ui.updateText(ui.gameResult, "You won!");
+			decisionEngine.incrementTurnsAgo();
     }, "playerWonSubs");
 
     eventBus.subscribe("aiWon", () => {
       ui.aiReactions.setReaction("aiWon");
       ui.updateText(ui.gameResult, "AI won!");
+			decisionEngine.incrementTurnsAgo();
     }, "aiWonSubs");
 
     eventBus.subscribe("draw", () => {
       ui.aiReactions.setReaction("draw");
       ui.updateText(ui.gameResult, "Draw!");
+			decisionEngine.incrementTurnsAgo();
     }, "drawSubs");
 
     eventBus.subscribe("reset", () => {
@@ -95,6 +98,7 @@ const gameState = {
     return move;
   },
   verifyGameRules(playerMove, aiMove) {
+	  this.resetGame();
     // is draw
     if (playerMove === aiMove) {
       eventBus.emit("draw");
@@ -135,30 +139,34 @@ const decisionEngine = {
     scissors: "rock"
 },
 	async setMove() {
-		// It's experimental for now. In the future, I want to add new rules to make the Al more difficult to beat
-  const moves = Object.values(gameState.moves);
-		
-	let move;
-	const analysis = this.analyzeMemory();
-		
-  const bestMove = this.counters[analysis.mostPlayed[0][0]];
-	
-  if (bestMove){
-		move = bestMove;
-	} else {
-		move = moves[Math.floor(Math.random() * moves.length)];
-	}
-		
-	console.log(bestMove, move)
-		
-	this.rememberMove(false, move);
-	eventBus.emit("aiThinking");
-  await helperFunctions.delay(2000, "aiThinking");
-  eventBus.emit("move", { player: "ai", move });
+    // It's experimental for now. In the future, I want to add new rules to make the AI more difficult to beat
+    const moves = Object.values(gameState.moves);
+
+    let move;
+    const analysis = this.analyzeMemory();
+
+    const predictedMove = analysis.mostPlayed.length
+        ? this.verifyNextMoveProbability(this.memory, analysis.mostPlayed[0][0])
+        : null;
+
+    const bestMove = this.counters[predictedMove];
+
+    if (bestMove) {
+        move = bestMove;
+    } else {
+        move = moves[Math.floor(Math.random() * moves.length)];
+    }
+
+    console.log(bestMove, move);
+
+    this.rememberMove(false, move);
+    eventBus.emit("aiThinking");
+    await helperFunctions.delay(2000, "aiThinking");
+    eventBus.emit("move", { player: "ai", move });
 },
 rememberMove(isPlayer, move) {
     if (!move) return;
-    this.memory.push({ player: isPlayer ? "Player" : "AI", move });
+    this.memory.push({ player: isPlayer ? "Player" : "AI", move, turnAgo : 1});
 	console.log(this.memory);
 },
 	analyzeMemory() {
@@ -176,27 +184,54 @@ rememberMove(isPlayer, move) {
 
         moveCounts[moveName] = (moveCounts[moveName] || 0) + 1;
     });
-
+    
     const mostPlayed = Object.entries(moveCounts)
         .sort((a, b) => b[1] - a[1]);
     return { mostPlayed };
 },
-	verifyProbability(memory, move) {
+	verifyNextMoveProbability(memory, move) {
+    const probabilities = {
+        rock: this.verifyProbability(memory, move, "rock"),
+        paper: this.verifyProbability(memory, move, "paper"),
+        scissors: this.verifyProbability(memory, move, "scissors")
+    };
+
+    return Object.entries(probabilities)
+        .sort((a, b) => b[1] - a[1])[0][0];
+},
+	verifyProbability(memory, move, nextMove) {
     const playerMoves = memory.filter(
         play => play.player === "Player"
     );
 
-    const playerPlayed = playerMoves.filter(
-        play => play.move === move
+    const occurrences = playerMoves
+        .map((play, index) => ({
+            play,
+            next: playerMoves[index + 1]
+        }))
+        .filter(({ play, next }) =>
+            play.move === move && next
+        );
+
+    if (!occurrences.length) return 0;
+
+    const favorable = occurrences.map(({ next }) =>
+        next.move === nextMove
     );
 
-    const probability = helperFunctions.calculateProbability(
-        playerPlayed.length,
-        playerMoves.length
+    const weights = occurrences.map(({ play }) =>
+        1 / (play.turnAgo + 1)
     );
 
-    return probability;
+    return helperFunctions.calculateProbability(
+        favorable,
+        weights
+    );
 },
+	incrementTurnsAgo(){
+		this.memory.forEach(move => move.turnAgo++);
+		console.log("adicionou turno")
+	},
 };
 
 const ui = {
@@ -343,13 +378,21 @@ const helperFunctions = {
 
     return container;
 },
-	calculateProbability(favorable, possible) {
-    if (possible <= 0 || favorable < 0 || favorable > possible) {
-        throw new Error("Valores inválidos");
-    }
+	calculateProbability(favorable, weights) {
+    const totalWeight = weights.reduce(
+        (sum, weight) => sum + weight, 0
+    );
 
-    return favorable / possible;
-	},
+    if (totalWeight === 0) return 0;
+
+    const favorableWeight = favorable.reduce(
+        (sum, result, index) =>
+            sum + (result ? weights[index] : 0),
+        0
+    );
+
+    return favorableWeight / totalWeight;
+},
   overlayManager: {
     overlayElement: null,
     createOverlay(callback) {
